@@ -1,23 +1,30 @@
 import 'package:flutter/material.dart';
-import 'models/post_model.dart';
-import 'services/post_service.dart';
+import 'package:pertemuan8_1/providers/post_provider.dart';
+import 'package:provider/provider.dart';
+
 
 class PostPage extends StatefulWidget {
+  const PostPage({super.key});
+
   @override
   State<PostPage> createState() => _PostPageState();
 }
 
 class _PostPageState extends State<PostPage> {
-  late Future<List<PostModel>> futurePosts;
+  
 
   @override
   void initState() {
     super.initState();
-    futurePosts = PostService.getPosts();
+    Future.microtask((){
+      // ignore: use_build_context_synchronously
+      context.read<PostProvider>().getPosts();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<PostProvider>();
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -30,15 +37,19 @@ class _PostPageState extends State<PostPage> {
         ),
         backgroundColor: Colors.lightBlue,
       ),
-      body: FutureBuilder<List<PostModel>>(
-        future: futurePosts,
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            final posts = snapshot.data!;
-            return ListView.builder(
-              itemCount: posts.length,
+      body: Builder(
+        builder: (context) {
+          if (provider.isLoading){
+              return  Center(child: CircularProgressIndicator());
+            }
+          if (provider.errorMessage.isNotEmpty){
+              return Center(child: Text(provider.errorMessage));
+            }
+
+        return ListView.builder(
+              itemCount: provider.posts.length,
               itemBuilder: (context, index) {
-                final post = posts[index];
+                final post = provider.posts[index];
                 return Card(
                   margin: const EdgeInsets.all(10),
                   child: ListTile(
@@ -49,11 +60,6 @@ class _PostPageState extends State<PostPage> {
                 );
               },
             );
-          } else if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          } else {
-            return Center(child: CircularProgressIndicator());
-          }
         },
       ),
       floatingActionButton: Row(
